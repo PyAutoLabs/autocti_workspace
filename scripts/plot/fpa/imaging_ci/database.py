@@ -62,6 +62,19 @@ images_path = path.join("scripts", "plot", "images", "fpa")
 output_format = "png"
 
 """
+__Flatten__
+
+Each aggregator generator yields one sublist of objects per model-fit (a fit can combine several datasets via
+analysis summing). The helper below flattens such a generator into a single list, so every dataset or fit is
+loaded from the database once and can then be reused by all the plots that need it.
+"""
+
+
+def list_from(gen):
+    return [obj for sublist in gen for obj in sublist]
+
+
+"""
 __Dataset__
 
 The model-fit was performed to 36 charge injection datasets consisting of 1 charge injection level across the
@@ -70,17 +83,11 @@ The model-fit was performed to 36 charge injection datasets consisting of 1 char
 We first seek to plot these 36 datasets, on a single matplotlib figure, so we can cleanly see all datasets across
 the FPA on at once.
 
-We use the `ImagingCIAgg` object to create a generator of every dataset, which we iterate over to build a list
-of all 36 datasets and pass to the plotting functions, which plot one panel per dataset.
+We use the `ImagingCIAgg` object to create a generator of every dataset, which we flatten into a list of all 36
+datasets and pass to the plotting functions, which plot one panel per dataset.
 """
 dataset_1d_agg = ac.agg.ImagingCIAgg(aggregator=agg)
-dataset_gen = dataset_1d_agg.dataset_list_gen_from()
-
-dataset_list = []
-
-for dataset_sublist in dataset_gen:
-    for dataset in dataset_sublist:
-        dataset_list.append(dataset)
+dataset_list = list_from(dataset_1d_agg.dataset_list_gen_from())
 
 aplt.subplot_imaging_ci_list(
     dataset_list=dataset_list,
@@ -97,18 +104,14 @@ location indicate it has been masked).
 When performing the fit a full dataset was passed to the `Analysis` object for visualization via the `dataset_full`
 input. This can also be loaded from the database and plotted, by passing the `ImagingCIAgg` object the input
 `use_dataset_full=True.
+
+We load this list of full datasets once and reuse it for every plot below that uses the full dataset.
 """
-dataset_1d_agg = ac.agg.ImagingCIAgg(aggregator=agg, use_dataset_full=True)
-dataset_gen = dataset_1d_agg.dataset_list_gen_from()
-
-dataset_list = []
-
-for dataset_sublist in dataset_gen:
-    for dataset in dataset_sublist:
-        dataset_list.append(dataset)
+dataset_full_agg = ac.agg.ImagingCIAgg(aggregator=agg, use_dataset_full=True)
+dataset_full_list = list_from(dataset_full_agg.dataset_list_gen_from())
 
 aplt.subplot_imaging_ci_list(
-    dataset_list=dataset_list,
+    dataset_list=dataset_full_list,
     output_path=images_path,
     output_filename="dataset_full_via_database",
     output_format=output_format,
@@ -120,16 +123,8 @@ Plots of the FPR and EPER regions of the CCD are also available.
 We again use the full dataset, to ensure the FPR is plotted and not masked.
 """
 for region in ["parallel_fpr", "parallel_eper"]:
-    dataset_gen = dataset_1d_agg.dataset_list_gen_from()
-
-    dataset_list = []
-
-    for dataset_sublist in dataset_gen:
-        for dataset in dataset_sublist:
-            dataset_list.append(dataset)
-
     aplt.subplot_imaging_ci_data_region_list(
-        dataset_list=dataset_list,
+        dataset_list=dataset_full_list,
         region=region,
         output_path=images_path,
         output_filename=f"dataset_{region}_via_database",
@@ -140,22 +135,16 @@ for region in ["parallel_fpr", "parallel_eper"]:
 """
 __Fits__
 
-Visualization of model fits can be performed using the `FitImaging1DAgg` object and an analogous generator to the
+Visualization of model fits can be performed using the `FitImagingCIAgg` object and an analogous generator to the
 API above.
 
-Below, we produce a subplot of all 32 fits to the full unmasked data, for the FPR and EPER regions.
+Below, we load the maximum likelihood fits to the full unmasked data once and produce a subplot of all 36 fits for
+the FPR and EPER regions.
 """
 fit_agg = ac.agg.FitImagingCIAgg(aggregator=agg, use_dataset_full=True)
+fit_list = list_from(fit_agg.max_log_likelihood_gen_from())
 
 for region in ["parallel_fpr", "parallel_eper"]:
-    fit_gen = fit_agg.max_log_likelihood_gen_from()
-
-    fit_list = []
-
-    for fit_sublist in fit_gen:
-        for fit in fit_sublist:
-            fit_list.append(fit)
-
     aplt.subplot_fit_ci_region_list(
         fit_list=fit_list,
         region=region,
@@ -166,29 +155,27 @@ for region in ["parallel_fpr", "parallel_eper"]:
 
 """
 __Charge Injection Profiles__
+
+The full datasets loaded above are reused to extract the FPR value and binned EPER of a single CCD.
 """
-dataset_1d_agg = ac.agg.ImagingCIAgg(aggregator=agg, use_dataset_full=True)
-dataset_gen = dataset_1d_agg.dataset_list_gen_from()
+fpr_list = []
+eper_list = []
 
-for dataset_list in dataset_gen:
-    fpr_list = []
-    eper_list = []
+for dataset in dataset_full_list:
+    print(dataset.settings_dict["CCD"])
 
-    for dataset in dataset_list:
-        print(dataset.settings_dict["CCD"])
+    layout = dataset.layout
 
-        layout = dataset.layout
+    if dataset.settings_dict["CCD"] == "1-1.E":
+        fpr_list.append(dataset.fpr_value)
 
-        if dataset.settings_dict["CCD"] == "1-1.E":
-            fpr_list.append(dataset.fpr_value)
-
-            eper = np.sum(
-                layout.extract.parallel_eper.binned_array_1d_from(
-                    array=dataset.data, settings=ac.SettingsExtract(pixels=(0, 10))
-                )
+        eper = np.sum(
+            layout.extract.parallel_eper.binned_array_1d_from(
+                array=dataset.data, settings=ac.SettingsExtract(pixels=(0, 10))
             )
+        )
 
-            eper_list.append(eper)
+        eper_list.append(eper)
 
 
 """
@@ -207,19 +194,12 @@ aggregator = ClassicAggregator.from_directory(
     directory=path.join(output_root, database_name)
 )
 
-fit_agg = ac.agg.FitImagingCIAgg(aggregator=agg, use_dataset_full=True)
+classic_fit_agg = ac.agg.FitImagingCIAgg(aggregator=aggregator, use_dataset_full=True)
+classic_fit_list = list_from(classic_fit_agg.max_log_likelihood_gen_from())
 
 for region in ["parallel_fpr", "parallel_eper"]:
-    fit_gen = fit_agg.max_log_likelihood_gen_from()
-
-    fit_list = []
-
-    for fit_sublist in fit_gen:
-        for fit in fit_sublist:
-            fit_list.append(fit)
-
     aplt.subplot_fit_ci_region_list(
-        fit_list=fit_list,
+        fit_list=classic_fit_list,
         region=region,
         output_path=images_path,
         output_filename=f"fit_{region}_via_classic_aggregator",
