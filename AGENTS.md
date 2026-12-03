@@ -115,6 +115,21 @@ Measured 2026-11-05 from a fresh clone (Python 3.13, run one after the other):
 | `plot/` | 8 | 47 s | 67 s |
 | **total** | **36** | **213 s** | **317 s** |
 
+2026-12-03 (autocti_workspace#52): `plot/fpa/imaging_ci/database.py` now loads the
+full-dataset and max-likelihood fit lists once each, and its Classic Aggregator
+section reads from the `ClassicAggregator` it builds. Local laptop timings
+(Python 3.13, through PyAutoHands `run_python.py`; machine load varied, so the
+interleaved old/new pair on the same fit output is the fairer comparison):
+
+| `database.py` | `profile_smoke` | `profile_release` |
+|---|---|---|
+| before, after a fresh fpa group run (two runs) | 156 s, 150 s | 167 s, 191 s |
+| after, after a fresh fpa group run | 74 s, 80 s | 63 s |
+| interleaved, same output: before / after | 90 s / 83 s, 86 s | 90 s / 68 s, 78 s |
+
+Most of what remains is the masked-dataset load (about 26 s of an 80 s smoke run).
+Group totals in the table above were not re-measured.
+
 Left out on purpose, with the reason in `smoke_tests.txt` or the triage below:
 
 - `overview/overview_4_charge_injection_data.py` and
