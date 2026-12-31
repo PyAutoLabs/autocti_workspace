@@ -72,7 +72,7 @@ for time in sorted(time_list):
 
     density_interpolate_list.append(instance.cti.trap_list[0].density)
 
-from scipy.stats import stats
+from scipy import stats
 
 slope, intercept, r, p, std_err = stats.linregress(time_list, density_mp_list)
 
