@@ -52,6 +52,7 @@ This script fits a 1D dataset with CTI, where:
 
 import copy
 import os
+import warnings
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -145,8 +146,17 @@ for fpa_i in range(fpa_size):
 
                 dataset_quad = dataset_quad.apply_mask(mask=mask_quad)
 
-                fpr = np.mean(
-                    layout.extract.parallel_fpr.median_list_from(
+                # The FPR signal of every column. Cosmic rays can mask all FPR pixels of a column, whose median is
+                # then NaN (with a NumPy warning), so these columns are left out of the mean below.
+
+                with warnings.catch_warnings():
+                    warnings.filterwarnings(
+                        "ignore",
+                        message="Mean of empty slice|invalid value encountered",
+                        category=RuntimeWarning,
+                    )
+
+                    fpr_column_list = layout.extract.parallel_fpr.median_list_from(
                         array=dataset_quad.data,
                         settings=ac.SettingsExtract(
                             pixels_from_end=min(
@@ -154,7 +164,8 @@ for fpa_i in range(fpa_size):
                             )
                         ),
                     )
-                )
+
+                fpr = np.nanmean(fpr_column_list)
 
                 eper = np.sum(
                     layout.extract.parallel_eper.binned_array_1d_from(
