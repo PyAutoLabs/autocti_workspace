@@ -95,6 +95,18 @@ fpa_i_range = (
 )
 fpa_j_range = 2
 
+"""
+__Quadrant Grid__
+
+Every CCD fills a 2x2 block of cells in the figure, one cell for each of its four quadrants. The quadrants are
+numbered as in the diagrams of the `Array2DEuclid` docstring in **PyAutoCTI**:
+
+ - Quadrant 0 is bottom left and quadrant 1 is bottom right.
+ - Quadrant 2 is top left and quadrant 3 is top right.
+
+Row 0 of the array is the top row of the figure, so quadrants 2 and 3 go in the first row of their CCD's block and
+quadrants 0 and 1 go in the second row.
+"""
 fpa_quad_array_list = []
 
 for norm in norm_list:
@@ -105,7 +117,7 @@ for norm in norm_list:
             plotter_list = []
 
             for quad_k in range(4):
-                fpa_y = (2 * fpa_i) + quad_k % 2
+                fpa_y = (2 * fpa_i) + 1 - quad_k // 2
                 fpa_x = (2 * fpa_j) + quad_k % 2
 
                 dataset_name = f"data_fpa_{fpa_i}_{fpa_j}_quad_{quad_k}"
