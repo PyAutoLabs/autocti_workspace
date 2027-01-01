@@ -116,14 +116,14 @@ for cti_gen, weight_gen in zip(cti_list_gen, weight_list_gen):
     try:
         (
             median_delta_ellipticity,
-            upper_delta_ellipticity,
             lower_delta_ellipticity,
+            upper_delta_ellipticity,
         ) = af.marginalize(
             parameter_list=delta_ellipticity_list, sigma=2.0, weight_list=weight_list
         )
 
         print(
-            f"delta ellipticity = {median_delta_ellipticity} ({upper_delta_ellipticity} {lower_delta_ellipticity}"
+            f"delta ellipticity = {median_delta_ellipticity} ({lower_delta_ellipticity} {upper_delta_ellipticity})"
         )
     except IndexError:
         pass
@@ -151,10 +151,10 @@ for cti_gen in cti_list_gen:
 
     (
         median_delta_ellipticity,
-        upper_delta_ellipticity,
         lower_delta_ellipticity,
+        upper_delta_ellipticity,
     ) = af.marginalize(parameter_list=delta_ellipticity_list, sigma=3.0)
 
     print(
-        f"delta ellipticity = {median_delta_ellipticity} ({upper_delta_ellipticity} {lower_delta_ellipticity}"
+        f"delta ellipticity = {median_delta_ellipticity} ({lower_delta_ellipticity} {upper_delta_ellipticity})"
     )

@@ -443,12 +443,12 @@ for sample in samples.sample_list:
 
     total_density_list.append(total_density)
 
-median_total_density, upper_total_density, lower_total_density = af.marginalize(
+median_total_density, lower_total_density, upper_total_density = af.marginalize(
     parameter_list=total_density_list, sigma=3.0, weight_list=samples.weight_list
 )
 
 print(
-    f"total_density = {median_total_density} ({upper_total_density} {lower_total_density}"
+    f"total_density = {median_total_density} ({lower_total_density} {upper_total_density})"
 )
 
 """
