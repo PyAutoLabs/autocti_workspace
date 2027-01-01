@@ -124,8 +124,8 @@ for sample in samples.sample_list:
 
 (
     median_delta_ellipticity,
-    upper_delta_ellipticity,
     lower_delta_ellipticity,
+    upper_delta_ellipticity,
 ) = af.marginalize(
     parameter_list=delta_ellipticity_list,
     sigma=2.0,
